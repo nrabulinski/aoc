@@ -2,12 +2,12 @@
   inputs = {
     aoc-utils.url = "github:nrabulinski/aoc-utils";
     nixpkgs.follows = "aoc-utils/nixpkgs";
-    fenix.follows = "aoc-utils/fenix";
+    rust-overlay.follows = "aoc-utils/rust-overlay";
   };
 
   outputs = {
     nixpkgs,
-    fenix,
+    rust-overlay,
     aoc-utils,
     ...
   }: let
@@ -17,11 +17,15 @@
       in
         genAttrs systems (system: f nixpkgs.legacyPackages.${system});
   in {
-    devShells = forEachSystem (pkgs: {
+    devShells = forEachSystem (pkgs: let
+      rust-pkgs = rust-overlay.overlays.default (pkgs // rust-pkgs) pkgs;
+    in {
       default = pkgs.mkShell {
         packages =
           [
-            fenix.packages.${pkgs.system}.complete.toolchain # rust toolchain
+            (rust-pkgs.rust-bin.stable.latest.default.override {
+              extensions = ["rust-src" "rust-analyzer"];
+            })
             aoc-utils.packages.${pkgs.system}.aoc-cli
             pkgs.pkg-config
             pkgs.z3
